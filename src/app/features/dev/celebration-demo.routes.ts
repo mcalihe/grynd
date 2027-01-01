@@ -21,6 +21,8 @@ const DEMO: HistoryDetail = {
     bodyWeightKg: 80,
     energy: { kcal: 313, estimated: true },
   },
+  pauses: [],
+  lastSetAt: null,
   exercises: [
     {
       exerciseId: 'demo',
@@ -52,6 +54,8 @@ const CARDIO: HistoryDetail = {
     bodyWeightKg: 75,
     energy: { kcal: 401, estimated: true },
   },
+  pauses: [],
+  lastSetAt: null,
   exercises: [
     {
       exerciseId: 'cardio',

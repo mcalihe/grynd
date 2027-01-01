@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -41,6 +41,8 @@ describe('HistoryDetailPage', () => {
         ],
       },
     ],
+    pauses: [],
+    lastSetAt: '2026-10-01T12:40:00.000Z',
   };
 
   /** The same plan two days earlier: 50 minutes, 1200 kg, 3 sets. */
@@ -71,6 +73,7 @@ describe('HistoryDetailPage', () => {
 
   async function setup(found: boolean, confirmed = true) {
     const remove = vi.fn().mockResolvedValue(undefined);
+    const setDuration = vi.fn().mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       imports: [
         HistoryDetailPage,
@@ -80,6 +83,7 @@ describe('HistoryDetailPage', () => {
               'history.volume': '{{volume}} {{unit}}',
               'history.minutes': '{{minutes}} Min.',
               'history.compare': 'Verglichen mit {{day}}',
+              'durationSheet.untilLastSet': 'Bis zum letzten Satz: {{duration}}',
               'history.exerciseVolume': 'Volumen {{volume}}',
             },
           },
@@ -93,6 +97,7 @@ describe('HistoryDetailPage', () => {
           useValue: {
             detail: async () => (found ? detail : undefined),
             delete: remove,
+            setDuration,
             summaries: signal([detail.summary, earlier]),
             facts: signal([
               fact('x', 's0', earlier.startedAt, 75),
@@ -117,7 +122,7 @@ describe('HistoryDetailPage', () => {
     // ngOnInit is async and not tracked by whenStable: let its promises settle.
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
-    return { fixture, navigate, remove, el: fixture.nativeElement as HTMLElement };
+    return { fixture, navigate, remove, setDuration, el: fixture.nativeElement as HTMLElement };
   }
 
   it('sends unknown or deleted workouts back to the history', async () => {
@@ -156,6 +161,30 @@ describe('HistoryDetailPage', () => {
 
     el.querySelector<HTMLButtonElement>('app-key-figures + button')!.click();
     expect(navigate).toHaveBeenCalledWith(['/history/plans', 'p1']);
+  });
+
+  it('edits the duration in a sheet with the last set as a suggestion', async () => {
+    const { fixture, setDuration } = await setup(true);
+    const page = fixture.componentInstance as unknown as {
+      editDuration(): void;
+      saveDuration(seconds: number): Promise<void>;
+      durationSec: WritableSignal<number | null>;
+      durationRange(): string;
+      durationSuggestion(): unknown;
+    };
+    page.editDuration();
+    expect(page.durationSec()).toBe(54 * 60);
+    expect(page.durationSuggestion()).toEqual({
+      seconds: 40 * 60,
+      label: 'Bis zum letzten Satz: 40 Min.',
+    });
+    page.durationSec.set(40 * 60);
+    expect(page.durationRange()).toMatch(/:00.*:40/);
+
+    await page.saveDuration(54 * 60);
+    expect(setDuration).not.toHaveBeenCalled();
+    await page.saveDuration(40 * 60);
+    expect(setDuration).toHaveBeenCalledExactlyOnceWith('s1', 40 * 60_000);
   });
 
   it('deletes after confirmation and returns to the history', async () => {

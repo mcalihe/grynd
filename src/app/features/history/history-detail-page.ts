@@ -20,22 +20,31 @@ import { entryKcal } from '../../core/energy/energy';
 import { HistoryDetail, HistoryService, HistorySet } from '../../core/history/history.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { Clock } from '../../core/utils/time';
+import { activeDurationMs, finishAfter } from '../../core/workout/pauses';
+import {
+  DurationSheet,
+  DurationSuggestion,
+} from '../../shared/components/duration-sheet/duration-sheet';
 import { KeyFigure, KeyFigures } from '../../shared/components/key-figures/key-figures';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { HistoryFormat } from './history-format';
 import { HistoryViewState } from './history-view';
 
+/** Longest duration the sheet offers; a longer workout keeps its own as the limit. */
+const MAX_DURATION_SEC = 24 * 60 * 60;
+
 /**
  * One finished workout (Figma Verlauf-Detail 84:3364, «Vergleich»): key figures against the last
  * workout of the same plan, a link to the plan history, then per exercise its time, volume and the
  * completed sets with «Rekord»/«Extra». Calories, distance and cardio entries per decision 0025.
- * The menu deletes the workout (soft delete).
+ * The menu corrects the duration (decision 0028) or deletes the workout (soft delete).
  */
 @Component({
   selector: 'app-history-detail-page',
   imports: [
     PageHeader,
     KeyFigures,
+    DurationSheet,
     HlmBadge,
     HlmButton,
     HlmDropdownMenuImports,
@@ -60,6 +69,9 @@ import { HistoryViewState } from './history-view';
         </button>
         <ng-template #menu>
           <hlm-dropdown-menu class="w-56">
+            <button hlmDropdownMenuItem [disabled]="!detail()" (click)="editDuration()">
+              {{ 'history.editDuration' | transloco }}
+            </button>
             <button hlmDropdownMenuItem variant="destructive" (click)="delete()">
               {{ 'history.delete.action' | transloco }}
             </button>
@@ -160,6 +172,14 @@ import { HistoryViewState } from './history-view';
           </section>
         }
       </div>
+      <app-duration-sheet
+        [(open)]="durationOpen"
+        [(seconds)]="durationSec"
+        [maxSeconds]="maxDurationSec()"
+        [range]="durationRange()"
+        [suggestion]="durationSuggestion()"
+        (save)="saveDuration($event)"
+      />
     }
   `,
 })
@@ -294,6 +314,45 @@ export class HistoryDetailPage implements OnInit {
     return this.format.t('history.planLink.details', { workouts: this.format.workouts(count) });
   });
 
+  protected readonly durationOpen = signal(false);
+  /** The value in the sheet; saved only on confirmation. */
+  protected readonly durationSec = signal<number | null>(null);
+  protected readonly maxDurationSec = signal(MAX_DURATION_SEC);
+  /** The stored duration in whole seconds. */
+  private readonly storedSec = computed(() => {
+    const summary = this.detail()?.summary;
+    return summary ? Math.round(sessionDurationMs(summary) / 1000) : 0;
+  });
+
+  /** Start and end the workout would have with the chosen duration. */
+  protected readonly durationRange = computed(() => {
+    const detail = this.detail();
+    const seconds = this.durationSec();
+    if (!detail || seconds === null) {
+      return '';
+    }
+    const { startedAt } = detail.summary;
+    const end = finishAfter(startedAt, seconds * 1000, detail.pauses);
+    return this.format.timeRange(new Date(startedAt), new Date(end));
+  });
+
+  /** Until the last set was checked off; missing when that is the duration already. */
+  protected readonly durationSuggestion = computed<DurationSuggestion | null>(() => {
+    const detail = this.detail();
+    if (!detail?.lastSetAt) {
+      return null;
+    }
+    const { summary, lastSetAt, pauses } = detail;
+    const ms = activeDurationMs(summary.startedAt, lastSetAt, pauses);
+    const seconds = Math.round(ms / 1000);
+    const duration = this.format.duration(ms);
+    if (seconds < 60 || duration === this.format.duration(this.storedSec() * 1000)) {
+      return null;
+    }
+    const key = summary.setCount > 0 ? 'untilLastSet' : 'untilLastEntry';
+    return { seconds, label: this.format.t(`durationSheet.${key}`, { duration }) };
+  });
+
   async ngOnInit(): Promise<void> {
     const [detail] = await Promise.all([
       this.history.detail(this.sessionId()),
@@ -306,6 +365,28 @@ export class HistoryDetailPage implements OnInit {
       return;
     }
     this.detail.set(detail);
+  }
+
+  protected editDuration(): void {
+    const detail = this.detail();
+    if (!detail) {
+      return;
+    }
+    const stored = this.storedSec();
+    const untilNow = activeDurationMs(detail.summary.startedAt, this.clock.nowUtc(), detail.pauses);
+    // The end never lies in the future.
+    const longest = Math.min(Math.floor(untilNow / 1000), Math.max(MAX_DURATION_SEC, stored));
+    this.maxDurationSec.set(Math.max(60, longest));
+    this.durationSec.set(stored);
+    this.durationOpen.set(true);
+  }
+
+  protected async saveDuration(seconds: number): Promise<void> {
+    if (seconds === this.storedSec()) {
+      return;
+    }
+    await this.history.setDuration(this.sessionId(), seconds * 1000);
+    this.detail.set(await this.history.detail(this.sessionId()));
   }
 
   protected openPlan(planId: string): void {

@@ -54,6 +54,18 @@ test('cardio without a plan: clock, distance, device calories → history', asyn
   await page.getByRole('button', { name: 'Zurück' }).click();
   await expect(page.getByRole('button', { name: /Laufen.*5 km/ })).toBeVisible();
 
+  // Forgot to finish: correct the duration, the pace follows and the device calories stay
+  await page.getByRole('button', { name: /Laufen.*5 km/ }).click();
+  await page.getByRole('button', { name: 'Trainingsmenü' }).click();
+  await page.getByRole('menuitem', { name: 'Dauer ändern' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Dauer ändern' });
+  await sheet.getByRole('spinbutton', { name: 'DAUER' }).click();
+  await sheet.getByRole('textbox', { name: 'DAUER' }).fill('20');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('20:00 · 5 km · 4:00 /km · 310 kcal')).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByRole('button', { name: /Laufen.*20 Min\..*5 km/ })).toBeVisible();
+
   // Statistics: calories and distance tiles
   await page.getByRole('radio', { name: 'Statistik' }).click();
   const tiles = page.locator('app-history-stats-view app-key-figures button');

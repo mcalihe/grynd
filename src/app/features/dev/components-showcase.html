@@ -275,6 +275,21 @@
 
   <section class="flex flex-col gap-3">
     <h2 class="text-sm font-semibold text-muted-foreground">
+      Workout duration · code only (decision 0028)
+    </h2>
+    <button hlmBtn variant="ghost" size="sm" class="self-start" (click)="durationOpen.set(true)">
+      Dauer ändern
+    </button>
+    <app-duration-sheet
+      [(open)]="durationOpen"
+      [(seconds)]="demoDuration"
+      range="18:02 – 23:12"
+      [suggestion]="{ label: 'Bis zum letzten Satz: 54 Min.', seconds: 3240 }"
+    />
+  </section>
+
+  <section class="flex flex-col gap-3">
+    <h2 class="text-sm font-semibold text-muted-foreground">
       Export · Import · code only (decision 0027)
     </h2>
     <div class="flex flex-wrap gap-2">
