@@ -34,6 +34,8 @@ describe('WorkoutCompletePage', () => {
       bodyWeightKg: null,
       energy: null,
     },
+    pauses: [],
+    lastSetAt: null,
     exercises: [
       {
         exerciseId: 'e1',
@@ -118,6 +120,8 @@ describe('WorkoutCompletePage', () => {
         distanceM: 5000,
         energy: { kcal: 310, estimated: false },
       },
+      pauses: [],
+      lastSetAt: null,
       exercises: [
         {
           exerciseId: 'run',

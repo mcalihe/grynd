@@ -76,6 +76,7 @@ Klassen folgen dem Angular-Styleguide 2025 (ohne `Component`-Suffix), Selektor-P
 | «Ausdauer starten» (Sheet mit Aktivitäten) | – (nur Code, [0025](../decisions/0025-cardio-and-calories.md)) | `CardioStartSheet` (`app-cardio-start-sheet`, helm Sheet) auf dem Pläne-Screen |
 | Training ohne Plan (grosse Uhr, Tempo, Felder) | – (nur Code, [0025](../decisions/0025-cardio-and-calories.md)) | `CardioSession` (`app-cardio-session`, features/workout) in `WorkoutPage` |
 | Pausendauer im Training wählen (Sheet) | – (nur Code, [0026](../decisions/0026-rest-per-exercise.md)) | `RestDurationSheet` (`app-rest-duration-sheet`, helm Sheet, Chips als Radio-Gruppe plus `NumberStepper`) |
+| Trainingsdauer ändern (Sheet) | – (nur Code, [0028](../decisions/0028-edit-workout-duration.md)) | `DurationSheet` (`app-duration-sheet`, helm Sheet, `NumberStepper` mit `DURATION_FORMAT`, Vorschlag als Chip) |
 | Übungszeile im Plan (Detail/Editor, ≡-Handle, Chevron) | `37:27708`, `37:28096` | `PlanExerciseRow` (`app-plan-exercise-row`, features/plans) |
 | Übungs-Listeneintrag + Filter-Chips im Picker | `63:13440` (Muskel-Chips + Geräte-Dropdown nach [0024](../decisions/0024-exercise-picker-filters.md)) | im `ExercisePickerPage` (features/plans), Geräte über helm Dropdown-Menü |
 | «Änderungen verwerfen» / Bestätigungen | `66:1123` | `ConfirmService` + `ConfirmDialogHost` (App-Shell, `@defer`) |

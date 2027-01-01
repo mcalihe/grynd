@@ -133,6 +133,14 @@ export class HistoryFormat {
     );
   }
 
+  /** "18:02 – 18:56"; with the dates when it ends on another day. */
+  timeRange(start: Date, end: Date): string {
+    return new Intl.DateTimeFormat(this.locale(), {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).formatRange(start, end);
+  }
+
   /** "Diese Woche", "Vorwoche", then the date range "7.–13. Sep.". */
   week(week: HistoryWeek): string {
     if (week.offset === 0) {

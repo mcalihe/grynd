@@ -32,6 +32,7 @@ import { DonutChart, DonutSegment } from '../../shared/components/donut-chart/do
 import { ExerciseNote } from '../../shared/components/exercise-note/exercise-note';
 import { ExerciseNoteSheet } from '../../shared/components/exercise-note/exercise-note-sheet';
 import { WeightStepSheet } from '../../shared/components/weight-step/weight-step-sheet';
+import { DurationSheet } from '../../shared/components/duration-sheet/duration-sheet';
 import { RestDurationSheet } from '../../shared/components/rest-duration/rest-duration-sheet';
 import { ImportSheet } from '../../shared/components/import-sheet/import-sheet';
 import { ExportSheet } from '../../shared/components/export-sheet/export-sheet';
@@ -95,6 +96,7 @@ import { ExerciseCelebration } from '../workout/exercise-celebration';
     WhatsNewDialog,
     WeightStepSheet,
     RestDurationSheet,
+    DurationSheet,
     ExportSheet,
     ImportSheet,
     PageHeader,
@@ -188,6 +190,8 @@ export class ComponentsShowcase {
   // Rest per exercise in a workout (decision 0026)
   protected readonly demoRest = signal(90);
   protected readonly restOpen = signal(false);
+  protected readonly demoDuration = signal<number | null>(18_600);
+  protected readonly durationOpen = signal(false);
   // Export and import (decision 0027)
   protected readonly shareOpen = signal(false);
   protected readonly importOpen = signal(false);

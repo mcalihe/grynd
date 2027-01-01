@@ -166,6 +166,7 @@ Alle Tabellen haben `id` (UUIDv7), `createdAt`, `updatedAt`, `deletedAt`. Dazu k
 - Leerer Verlauf: Diagramm mit «0 Trainings» und Empty State «Noch keine Trainings».
 - **Detail:** Planname, Tag und Startzeit; Kennzahlen Dauer, Kalorien, Volumen (Σ kg × Wdh. abgehakter Sätze, Körpergewicht zählt 0), Sätze, Distanz und Rekorde (je nach Training), jeweils mit Differenz zum letzten Training desselben Plans bzw. derselben Aktivität; ohne Körpergewicht ein Hinweis mit Link zu den Einstellungen; Cardio-Einträge als «25:00 · 5,2 km · 4:48 /km · Stufe 8 · 142 bpm · ≈ 310 kcal» ([0025](decisions/0025-cardio-and-calories.md)); Link «Alle Trainings mit {Plan}»; pro Übung Zeit (Summe der Intervalle), Volumen mit Differenz zum letzten Mal und die abgehakten Sätze mit Badges «Rekord» (`success`) und «Extra». Rekorde zählen gegen früher begonnene Trainings.
 - **Planverlauf:** alle Trainings eines Plans mit Durchschnitten, Diagramm der letzten 12 Trainings und geschätztem 1RM pro Übung als Sparkline; erreichbar aus Detail, Statistik und Plan-Detail.
+- **Dauer ändern** über das Drei-Punkte-Menü im Detail, etwa wenn das Abschliessen vergessen ging: Sheet mit Stepper, neuem Ende und Vorschlag «Bis zum letzten Satz»; bei Ausdauer ohne Plan ändert sich der Eintrag mit ([0028](decisions/0028-edit-workout-duration.md)).
 - **Löschen** über das Drei-Punkte-Menü im Detail mit Bestätigung (Soft Delete); gelöschte Trainings zählen nicht mehr für Vorbefüllung und Rekorde ([0012](decisions/0012-history.md)).
 
 ### Einstellungen (`/settings`)

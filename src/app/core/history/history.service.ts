@@ -5,12 +5,15 @@ import {
   ExerciseIntervalRepository,
   SessionExerciseRepository,
   SetLogRepository,
+  WorkoutPauseRepository,
   WorkoutSessionRepository,
 } from '../db/repositories/workout.repository';
 import { CARDIO_CATEGORY, isCardio } from '../energy/activities';
 import { CardioEnergyEntry, sessionEnergy } from '../energy/energy';
 import { SettingsService } from '../settings/settings.service';
-import { durationMs } from '../utils/time';
+import { Clock, durationMs, UtcTimestamp } from '../utils/time';
+import { keepInterval } from '../workout/intervals';
+import { activeDurationMs, finishAfter } from '../workout/pauses';
 import { recordSetIds } from '../workout/records';
 import { HistorySetFact } from './history-insights';
 import { HistorySummary, sessionDurationMs } from './history-stats';
@@ -49,9 +52,28 @@ interface CardioFact extends CardioEnergyEntry {
   sessionId: string;
 }
 
+/** A pause of a finished workout; one left open ended with the workout. */
+export interface HistoryPause {
+  id: string;
+  pausedAt: UtcTimestamp;
+  resumedAt: UtcTimestamp;
+}
+
 export interface HistoryDetail {
   summary: HistorySummary;
   exercises: HistoryExercise[];
+  pauses: HistoryPause[];
+  /**
+   * When the last set or entry was checked off, the best guess for the real end (decision 0028).
+   * Null for cardio without a plan, whose entry is only checked off by finishing.
+   */
+  lastSetAt: UtcTimestamp | null;
+}
+
+/** A cardio workout without a plan: its one entry lasts as long as the workout (decision 0025). */
+function isStandaloneCardio(detail: Pick<HistoryDetail, 'summary' | 'exercises'>): boolean {
+  const { summary, exercises } = detail;
+  return summary.planId === null && exercises.length === 1 && exercises[0].cardio;
 }
 
 /**
@@ -66,7 +88,9 @@ export class HistoryService {
   private readonly sessionExercises = inject(SessionExerciseRepository);
   private readonly sets = inject(SetLogRepository);
   private readonly intervals = inject(ExerciseIntervalRepository);
+  private readonly pauses = inject(WorkoutPauseRepository);
   private readonly exercises = inject(ExerciseRepository);
+  private readonly clock = inject(Clock);
   private readonly settings = inject(SettingsService);
 
   private readonly state = signal<StoredSummary[]>([]);
@@ -117,6 +141,7 @@ export class HistoryService {
     }
     const summary = this.withEnergy(stored, cardio);
     const exercises: HistoryExercise[] = [];
+    let lastSetAt: UtcTimestamp | null = null;
     for (const entry of await this.sessionExercises.findBySession(id)) {
       const completed = (await this.sets.findBySessionExercise(entry.id)).filter(
         (s) => s.completedAt !== null,
@@ -129,6 +154,10 @@ export class HistoryService {
       const inOrder = [...completed].sort((a, b) =>
         (a.completedAt ?? '').localeCompare(b.completedAt ?? ''),
       );
+      const last = inOrder.at(-1)?.completedAt ?? null;
+      if (last && (!lastSetAt || last > lastSetAt)) {
+        lastSetAt = last;
+      }
       const records = cardioExercise
         ? new Set<string>()
         : recordSetIds(
@@ -158,7 +187,64 @@ export class HistoryService {
         })),
       });
     }
-    return { summary, exercises };
+    const pauses = (await this.pauses.findBySession(id)).map((pause) => ({
+      id: pause.id,
+      pausedAt: pause.pausedAt,
+      resumedAt: pause.resumedAt ?? summary.finishedAt,
+    }));
+    if (isStandaloneCardio({ summary, exercises })) {
+      lastSetAt = null;
+    }
+    return { summary, exercises, pauses, lastSetAt };
+  }
+
+  /**
+   * Corrects the duration (without pauses) of a finished workout, e.g. when finishing it was
+   * forgotten (decision 0028): moves `finishedAt`, never into the future, and drops the pauses
+   * and exercise times after the new end. The entry of a cardio workout without a plan follows.
+   */
+  async setDuration(id: string, activeMs: number): Promise<void> {
+    const detail = await this.detail(id);
+    if (!detail) {
+      return;
+    }
+    const { summary, pauses } = detail;
+    const available = activeDurationMs(summary.startedAt, this.clock.nowUtc(), pauses);
+    const active = Math.min(Math.max(0, activeMs), available);
+    const finishedAt = finishAfter(summary.startedAt, active, pauses);
+    const entries = await this.sessionExercises.findBySession(id);
+    const intervals = (
+      await Promise.all(entries.map((entry) => this.intervals.findBySessionExercise(entry.id)))
+    ).flat();
+
+    await this.database.driver.transaction(async () => {
+      await this.sessions.update(id, { finishedAt });
+      for (const pause of pauses) {
+        if (durationMs(pause.pausedAt, finishedAt) <= 0) {
+          await this.pauses.softDelete(pause.id);
+        } else {
+          // Also closes a pause left open, which would otherwise grow with the workout.
+          await this.pauses.update(pause.id, { resumedAt: pause.resumedAt });
+        }
+      }
+      for (const interval of intervals) {
+        if (interval.leftAt && durationMs(interval.leftAt, finishedAt) >= 0) {
+          continue;
+        }
+        if (keepInterval(interval.enteredAt, finishedAt)) {
+          await this.intervals.update(interval.id, { leftAt: finishedAt });
+        } else {
+          await this.intervals.softDelete(interval.id);
+        }
+      }
+      if (isStandaloneCardio(detail)) {
+        await this.sets.update(detail.exercises[0].sets[0].id, {
+          durationSec: Math.round(active / 1000),
+          completedAt: finishedAt,
+        });
+      }
+    });
+    await this.load();
   }
 
   /** Soft delete: the workout disappears from the history, prefill and records. */

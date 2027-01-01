@@ -7,6 +7,7 @@ import { createTestDatabase, FakeClock } from '../../../testing/test-database';
 import { addExercises } from '../plans/plan-draft';
 import { PlansService } from '../plans/plans.service';
 import { SettingsService } from '../settings/settings.service';
+import { durationMs } from '../utils/time';
 import { WorkoutService } from '../workout/workout.service';
 import { recordsBySession } from './history-insights';
 import { sessionDurationMs } from './history-stats';
@@ -176,6 +177,132 @@ describe('HistoryService', () => {
     await workout.start(planId);
     expect(workout.workout()!.exercises[0].sets[0].weightKg).toBe(80);
   });
+
+  describe('setDuration (decision 0028)', () => {
+    const MIN = 60_000;
+
+    /** Two sets in the first 10 minutes, then forgotten for 5 hours. */
+    async function forget(): Promise<string> {
+      await workout.start(planId);
+      await workout.setCurrent(0);
+      const sets = workout.workout()!.exercises[0].sets;
+      for (const set of sets.slice(0, 2)) {
+        clock.advance(5 * MIN);
+        await workout.updateSet(set.id, { weightKg: 80, reps: 8 });
+        await workout.toggleComplete(set.id);
+      }
+      clock.advance(300 * MIN);
+      return workout.finish();
+    }
+
+    it('moves the end and cuts the time of the exercise', async () => {
+      const id = await forget();
+      const before = (await history.detail(id))!;
+      expect(durationMs(before.summary.startedAt, before.lastSetAt!)).toBe(10 * MIN);
+      expect(before.exercises[0].timeMs).toBe(310 * MIN);
+
+      await history.setDuration(id, 12 * MIN);
+
+      const { summary, exercises } = (await history.detail(id))!;
+      expect(summary.startedAt).toBe(before.summary.startedAt);
+      expect(durationMs(summary.startedAt, summary.finishedAt)).toBe(12 * MIN);
+      expect(exercises[0].timeMs).toBe(12 * MIN);
+      expect(exercises[0].sets).toHaveLength(2);
+      expect(sessionDurationMs(history.summaries()[0])).toBe(12 * MIN);
+    });
+
+    it('drops exercise times that begin after the new end', async () => {
+      await workout.start(planId);
+      await workout.setCurrent(0);
+      await workout.toggleComplete(workout.workout()!.exercises[0].sets[0].id);
+      clock.advance(10 * MIN);
+      await workout.setCurrent(1);
+      await workout.toggleComplete(workout.workout()!.exercises[1].sets[0].id);
+      clock.advance(60 * MIN);
+      const id = await workout.finish();
+
+      await history.setDuration(id, 8 * MIN);
+      expect((await history.detail(id))!.exercises.map((e) => e.timeMs)).toEqual([8 * MIN, 0]);
+    });
+
+    it('keeps pauses before the new end and drops later ones', async () => {
+      const id = await workout.start(planId);
+      for (const minutes of [10, 20]) {
+        clock.advance(minutes * MIN);
+        await workout.pause();
+        clock.advance(5 * MIN);
+        await workout.resume();
+      }
+      clock.advance(100 * MIN);
+      await workout.finish();
+
+      await history.setDuration(id, 25 * MIN);
+      const { summary, pauses } = (await history.detail(id))!;
+      expect(pauses).toHaveLength(1);
+      expect(sessionDurationMs(summary)).toBe(25 * MIN);
+      expect(durationMs(summary.startedAt, summary.finishedAt)).toBe(30 * MIN);
+    });
+
+    it('extends a workout, but not into the future', async () => {
+      const id = await forget();
+      clock.advance(30 * MIN);
+
+      await history.setDuration(id, 320 * MIN);
+      expect(sessionDurationMs(history.summaries()[0])).toBe(320 * MIN);
+      await history.setDuration(id, 999 * MIN);
+      expect(sessionDurationMs(history.summaries()[0])).toBe(340 * MIN);
+      expect(history.summaries()[0].finishedAt).toBe(clock.nowUtc());
+    });
+
+    it('changes the entry of a cardio workout without a plan, but not its calories', async () => {
+      await workout.startCardio('run');
+      const entry = workout.workout()!.exercises[0].sets[0];
+      await workout.updateSet(entry.id, { distanceM: 5000, kcal: 310 });
+      clock.advance(200 * MIN);
+      const id = await workout.finish();
+      expect((await history.detail(id))!.lastSetAt).toBeNull();
+
+      await history.setDuration(id, 25 * MIN);
+      const { summary, exercises } = (await history.detail(id))!;
+      expect(sessionDurationMs(summary)).toBe(25 * MIN);
+      expect(exercises[0].sets[0]).toMatchObject({ durationSec: 1500, distanceM: 5000 });
+      expect(summary.energy).toEqual({ kcal: 310, estimated: false });
+    });
+
+    it('updates estimated calories of a cardio workout', async () => {
+      await TestBed.inject(SettingsService).update({ bodyWeightKg: 80 });
+      await workout.startCardio('run');
+      const entry = workout.workout()!.exercises[0].sets[0];
+      await workout.updateSet(entry.id, { distanceM: 5000 });
+      clock.advance(200 * MIN);
+      const id = await workout.finish();
+
+      await history.setDuration(id, 25 * MIN);
+      expect(history.summaries()[0].energy).toEqual({ kcal: 414, estimated: true });
+    });
+
+    it('leaves cardio entries of a plan as logged', async () => {
+      const draft = addExercises(
+        { name: 'Laufband', weekdays: [], exercises: [] },
+        ['tread'],
+        (id) => id === 'tread',
+      );
+      await workout.start(await TestBed.inject(PlansService).save(draft));
+      const entry = workout.workout()!.exercises[0].sets[0];
+      await workout.updateSet(entry.id, { durationSec: 600 });
+      clock.advance(11 * MIN);
+      await workout.toggleComplete(entry.id);
+      clock.advance(200 * MIN);
+      const id = await workout.finish();
+
+      await history.setDuration(id, 15 * MIN);
+      const { summary, exercises, lastSetAt } = (await history.detail(id))!;
+      expect(sessionDurationMs(summary)).toBe(15 * MIN);
+      expect(exercises[0].sets[0].durationSec).toBe(600);
+      expect(durationMs(summary.startedAt, lastSetAt!)).toBe(11 * MIN);
+    });
+  });
+
   describe('cardio and calories (decision 0025)', () => {
     /** A run without a plan: 25 minutes, 5 km, optionally with device calories. */
     async function run(kcal: number | null = null): Promise<string> {
