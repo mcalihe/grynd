@@ -304,6 +304,8 @@
   "whatsNew.page.title": "Neuigkeiten",
   "whatsNew.page.version": "Version {{version}}",
   "whatsNew.page.current": "Aktuell",
+  "releaseNotes.jumpToExercise.title": "Direkt zur \u00dcbung springen",
+  "releaseNotes.jumpToExercise.text": "Tippe im Training oben auf einen Balken, und du bist sofort bei dieser \u00dcbung. Die Balken sind jetzt auch etwas dicker.",
   "releaseNotes.cardio.title": "Ausdauertraining",
   "releaseNotes.cardio.text": "Laufband, Velo oder Rudergerät: Cardio-Übungen loggst du jetzt mit Dauer, Distanz, Stufe, Kalorien und Puls, im Plan oder direkt mit «Ausdauer starten». Neu im Katalog sind auch Laufen, Gehen, Wandern und Schwimmen.",
   "releaseNotes.calories.title": "Kalorien",

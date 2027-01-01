@@ -24,6 +24,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
   {
     version: '0.11.0',
     items: [
+      { id: 'jumpToExercise', icon: 'lucideArrowRight' },
       { id: 'prefillPerPlan', icon: 'lucideWeight' },
       { id: 'exerciseHistory', icon: 'lucideChartLine' },
     ],

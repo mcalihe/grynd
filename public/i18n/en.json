@@ -304,6 +304,8 @@
   "whatsNew.page.title": "What’s new",
   "whatsNew.page.version": "Version {{version}}",
   "whatsNew.page.current": "Current",
+  "releaseNotes.jumpToExercise.title": "Jump straight to an exercise",
+  "releaseNotes.jumpToExercise.text": "During a workout, tap a bar at the top to go straight to that exercise. The bars are a bit thicker now, too.",
   "releaseNotes.cardio.title": "Cardio",
   "releaseNotes.cardio.text": "Treadmill, bike or rower: log cardio with duration, distance, level, calories and heart rate, in a plan or right away with «Start cardio». Running, walking, hiking and swimming are new in the catalog too.",
   "releaseNotes.calories.title": "Calories",
