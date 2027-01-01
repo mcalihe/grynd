@@ -112,13 +112,23 @@
         <app-progress-ring [value]="value" />
       }
     </div>
-    <app-segment-progress [segments]="segments" [current]="2" />
+    <app-segment-progress
+      [segments]="segments"
+      [labels]="segmentLabels"
+      [current]="currentSegment()"
+      (pick)="currentSegment.set($event)"
+    />
   </section>
 
   <section class="flex flex-col gap-3">
     <h2 class="text-sm font-semibold text-muted-foreground">Celebrations · decision 0015</h2>
     <app-set-row [number]="1" [weight]="82.5" [reps]="8" [state]="demoState()" />
-    <app-segment-progress #demoProgress [segments]="demoSegments()" [current]="1" />
+    <app-segment-progress
+      #demoProgress
+      [segments]="demoSegments()"
+      [labels]="segmentLabels"
+      [current]="1"
+    />
     <div class="flex flex-wrap gap-2">
       <button hlmBtn size="sm" variant="secondary" (click)="replaySet('completed')">Satz</button>
       <button hlmBtn size="sm" variant="secondary" (click)="replaySet('record')">Rekord</button>

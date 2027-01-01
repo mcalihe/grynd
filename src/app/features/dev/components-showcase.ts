@@ -253,6 +253,8 @@ export class ComponentsShowcase {
     { done: 0, total: 4 },
     { done: 0, total: 3 },
   ];
+  protected readonly segmentLabels = this.segments.map((_, i) => `Übung ${i + 1}`);
+  protected readonly currentSegment = signal(2);
   protected readonly restSeconds = signal(90);
   protected readonly durationFormat = DURATION_FORMAT;
   /** Live demo of the rolling clock: counts down from 0:15 and restarts. */
