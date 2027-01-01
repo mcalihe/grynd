@@ -13,6 +13,8 @@ describe('PausedWorkoutBar', () => {
               'workout.title': 'Training',
               'workout.pausedBar.status': 'Pausiert · {{time}}',
               'workout.pausedBar.label': 'Pausiertes Training öffnen: {{name}}, {{time}}',
+              'workout.runningBar.status': 'Läuft · {{time}}',
+              'workout.runningBar.label': 'Laufendes Training öffnen: {{name}}, {{time}}',
             },
           },
           translocoConfig: { availableLangs: ['de'], defaultLang: 'de' },
@@ -21,10 +23,11 @@ describe('PausedWorkoutBar', () => {
     });
   });
 
-  const render = (name: string) => {
+  const render = (name: string, paused = true) => {
     const fixture = TestBed.createComponent(PausedWorkoutBar);
     fixture.componentRef.setInput('name', name);
     fixture.componentRef.setInput('elapsedMs', 1_453_900);
+    fixture.componentRef.setInput('paused', paused);
     fixture.detectChanges();
     return fixture;
   };
@@ -44,5 +47,13 @@ describe('PausedWorkoutBar', () => {
   it('falls back to «Training» without a plan name', () => {
     const button: HTMLButtonElement = render('').nativeElement.querySelector('button');
     expect(button.getAttribute('aria-label')).toBe('Pausiertes Training öffnen: Training, 24:13');
+  });
+
+  it('shows a running workout as running (decision 0028)', () => {
+    const button: HTMLButtonElement = render('Oberkörper', false).nativeElement.querySelector(
+      'button',
+    );
+    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('Oberkörper Läuft · 24:13');
+    expect(button.getAttribute('aria-label')).toBe('Laufendes Training öffnen: Oberkörper, 24:13');
   });
 });

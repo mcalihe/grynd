@@ -119,7 +119,7 @@ Alle Tabellen haben `id` (UUIDv7), `createdAt`, `updatedAt`, `deletedAt`. Dazu k
 - Kein Primary-Button unten. «Neuer Plan» und «Ausdauer starten» als Secondary-Buttons in der Liste (im Leer-Zustand untereinander).
 - **Ausdauer starten** ([0025](decisions/0025-cardio-and-calories.md)): Sheet mit allen Cardio-Aktivitäten (zuletzt verwendete zuerst, dann A–Z); ein Tap startet ein Training ohne Plan.
 - Bottom-Navigation: Pläne, Verlauf, Einstellungen. Ein laufendes Training ist ein Vollbild ohne Navigation und wird über den Plan gestartet (kein Training-Tab).
-- Ein pausiertes Training steht auf den Tab-Screens als Leiste über der Navigation (Planname bzw. Aktivität, «Pausiert · 23:14»); ein Tap öffnet es ([0023](decisions/0023-pause-workout.md)).
+- Ein pausiertes Training steht auf den Tab-Screens als Leiste über der Navigation (Planname bzw. Aktivität, «Pausiert · 23:14»); ein Tap öffnet es ([0023](decisions/0023-pause-workout.md)). Ebenso ein laufendes Training, das man über den Übungsverlauf verlassen hat («Läuft · 23:14», die Zeit läuft mit, [0028](decisions/0028-prefill-per-plan-and-exercise-history.md)).
 
 ### Plan-Detail, Plan bearbeiten, Plan erstellen (`/plans/:id`, `/plans/:id/edit`, `/plans/new`)
 - **Plan-Detail ist eine Ansicht** ([0010](decisions/0010-plan-detail-and-editor.md)): Wochentage und Reihenfolge nur angezeigt, Chevron klappt die Ziele auf; «Bearbeiten» oben rechts, «Training starten» als Primary.

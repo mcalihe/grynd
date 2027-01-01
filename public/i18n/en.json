@@ -87,6 +87,8 @@
   "workout.paused.leave": "Go to plans",
   "workout.pausedBar.status": "Paused · {{time}}",
   "workout.pausedBar.label": "Open paused workout: {{name}}, {{time}}",
+  "workout.runningBar.status": "Running · {{time}}",
+  "workout.runningBar.label": "Open running workout: {{name}}, {{time}}",
   "workout.next": "Next: {{name}}",
   "workout.finish": "Finish workout",
   "workout.addSet": "Set",

@@ -4,7 +4,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
+  signal,
 } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -59,9 +61,14 @@ export class App {
 
   protected readonly workout = inject(WorkoutService);
   private readonly clock = inject(Clock);
-  /** A paused workout waits above the tabs (decision 0023); its time stands still. */
-  protected readonly showPausedWorkout = computed(() => this.showNav() && this.workout.paused());
-  protected readonly pausedElapsedMs = computed(() => this.workout.elapsedMs(this.clock.nowUtc()));
+  /**
+   * An active workout waits above the tabs: a paused one (decision 0023), or a running one left
+   * for its exercise history (decision 0028), so there is always a way back to it.
+   */
+  protected readonly showWorkoutBar = computed(() => this.showNav() && this.workout.isActive());
+  /** Set every second while the bar shows a running workout; paused, the time stands still. */
+  private readonly now = signal(this.clock.nowUtc());
+  protected readonly workoutElapsedMs = computed(() => this.workout.elapsedMs(this.now()));
   private readonly catalog = inject(ExerciseCatalogService);
   /** The plan name, or the activity of a cardio workout without a plan (decision 0025). */
   protected readonly workoutName = computed(() => {
@@ -100,6 +107,17 @@ export class App {
           void this.router.navigateByUrl('/workout', { replaceUrl: true });
         }
       });
+
+    effect((onCleanup) => {
+      if (!this.showWorkoutBar()) {
+        return;
+      }
+      this.now.set(this.clock.nowUtc());
+      if (!this.workout.paused()) {
+        const tick = setInterval(() => this.now.set(this.clock.nowUtc()), 1000);
+        onCleanup(() => clearInterval(tick));
+      }
+    });
 
     // Once per update: what is new since the last version the user saw (decision 0020).
     void this.whatsNew.check();

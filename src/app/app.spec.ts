@@ -92,4 +92,28 @@ describe('App', () => {
     bar.querySelector('button')!.click();
     expect(navigate).toHaveBeenCalledWith(['/workout']);
   });
+
+  it('leads back from the tabs to a running workout that was left (decision 0028)', async () => {
+    const elapsedMs = 60_000;
+    await setup({
+      isActive: signal(true),
+      paused: signal(false),
+      workout: signal({ planName: 'Beine' }),
+      elapsedMs: () => elapsedMs,
+    });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    // Not the first navigation: on startup the app would reopen the workout itself.
+    await router.navigateByUrl('/workout/done/s1');
+    await router.navigateByUrl('/history');
+    await fixture.whenStable();
+
+    const bar: HTMLElement = fixture.nativeElement.querySelector('app-paused-workout-bar');
+    expect(bar.textContent).toContain('Beine');
+    expect(bar.textContent).toContain('workout.runningBar.status');
+
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    bar.querySelector('button')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/workout']);
+  });
 });

@@ -5,11 +5,12 @@
 
   @if (showNav()) {
     <div class="sticky bottom-0 bg-background pt-2 pb-[calc(env(safe-area-inset-bottom)+16px)]">
-      @if (showPausedWorkout()) {
+      @if (showWorkoutBar()) {
         <app-paused-workout-bar
           class="mb-2"
           [name]="workoutName()"
-          [elapsedMs]="pausedElapsedMs()"
+          [elapsedMs]="workoutElapsedMs()"
+          [paused]="workout.paused()"
           (open)="openWorkout()"
         />
       }
