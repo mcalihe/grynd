@@ -61,6 +61,7 @@ interface ExerciseMoment {
  * Active workout (Figma Training 56:48015 / Swipe 60:3568): one exercise per page with
  * horizontal scroll-snap; header, progress (segments plus the overall percent), timer and the
  * next button stay in place.
+ * A tap on a segment jumps to its exercise.
  * A finished exercise is celebrated once (decision 0015); when all are done, the finish button pulses.
  * Paused (decision 0023), the clock stands still, the exercises can't be touched and the user may
  * leave for the rest of the app until continuing.
@@ -141,23 +142,29 @@ interface ExerciseMoment {
           <ng-container *ngTemplateOutlet="controls" />
         </header>
 
-        <div
-          class="flex shrink-0 items-center gap-3 px-4 pt-2 pb-2"
-          role="progressbar"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          [attr.aria-valuenow]="percent()"
-          [attr.aria-label]="'workout.progress' | transloco"
-        >
+        <!-- Above the pager, so the touch area of the segments reaches into its top padding. -->
+        <div class="relative z-10 flex shrink-0 items-center gap-3 px-4">
           <app-segment-progress
             class="min-w-0 flex-1"
             [segments]="segments()"
             [current]="current()"
+            [labels]="exerciseNames()"
+            [disabled]="paused()"
+            (pick)="workout.setCurrent($event)"
           />
-          <app-rolling-number
-            class="min-w-10 justify-end text-xs leading-none font-semibold text-muted-foreground"
-            [text]="'workout.percent' | transloco: { percent: percent() }"
-          />
+          <div
+            class="flex"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="percent()"
+            [attr.aria-label]="'workout.progress' | transloco"
+          >
+            <app-rolling-number
+              class="min-w-10 justify-end text-xs leading-none font-semibold text-muted-foreground"
+              [text]="'workout.percent' | transloco: { percent: percent() }"
+            />
+          </div>
         </div>
 
         <div class="relative flex min-h-0 flex-1 flex-col">
@@ -346,6 +353,11 @@ export class WorkoutPage {
       done: sets.filter((s) => s.completedAt !== null).length,
       total: sets.length,
     })),
+  );
+  protected readonly exerciseNames = computed(() =>
+    (this.workout.workout()?.exercises ?? []).map(({ entry }) =>
+      this.catalog.nameById(entry.exerciseId),
+    ),
   );
   /** Share of all sets done, shown next to the segments (which stay without numbers). */
   protected readonly percent = computed(() =>
@@ -564,13 +576,19 @@ export class WorkoutPage {
     this.now.set(this.clock.now().getTime());
   }
 
+  /**
+   * Glides to a neighbour but jumps further: scrolling past the pages in between would make each
+   * of them the current exercise, which stops the scroll there and tracks time for it.
+   */
   private scrollTo(index: number, behavior: ScrollBehavior): void {
     const page = this.pager()?.nativeElement.querySelector<HTMLElement>(
       `section[data-index="${index}"]`,
     );
     const pager = this.pager()?.nativeElement;
-    if (page && pager && Math.abs(pager.scrollLeft - page.offsetLeft) > 2) {
-      pager.scrollTo({ left: page.offsetLeft, behavior });
+    const distance = page && pager ? Math.abs(pager.scrollLeft - page.offsetLeft) : 0;
+    if (page && pager && distance > 2) {
+      const far = distance > pager.clientWidth + 2;
+      pager.scrollTo({ left: page.offsetLeft, behavior: far ? 'instant' : behavior });
     }
   }
 }
