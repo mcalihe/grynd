@@ -19,7 +19,7 @@ Dieselbe Übung steht oft in mehreren Plänen, z.B. Bankdrücken in «Oberkörpe
   - **Kennzahlen:** bestes 1RM, Höchstgewicht, Trainings; ohne Gewicht beste Wdh., Sätze, Trainings.
   - **Diagramm** der letzten 12 Trainings mit «1RM | Gewicht | Volumen» (ohne Gewicht «Wdh. | Sätze»), antippbar wie im Planverlauf. Den Trend in Prozent gibt es nur innerhalb eines Plans; über mehrere Pläne vergleicht er Ungleiches.
   - **«Nach Plan»** (nur bei allen Plänen): pro Plan der schwerste Satz und das 1RM des letzten Trainings, die Veränderung und eine Sparkline. Ein Tipp wählt den Plan. So sieht man direkt, dass man in einem Plan mehr schafft als im anderen.
-  - **Alle Trainings** mit Tag (bei allen Plänen mit Plan) und den abgehakten Sätzen; ein Tipp öffnet das Training.
+  - **Alle Trainings** mit Tag (bei allen Plänen mit Plan) und den abgehakten Sätzen; ein Tipp öffnet das Training. Dessen «Zurück» führt wieder in den Übungsverlauf (ebenso aus dem Planverlauf), sonst wie bisher in die Verlaufsübersicht. So führt jeder Weg zurück ins laufende Training; landet man trotzdem auf einem Tab-Screen, wartet es dort als Leiste ([0023](0023-pause-workout.md)).
   - **Einstiege:**
     - Übungsname im Verlauf-Detail, mit dem Plan des Trainings.
     - Kraft-Liste im Planverlauf, mit diesem Plan.

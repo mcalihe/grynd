@@ -56,7 +56,31 @@ test('each plan prefills from its own last workout', async ({ page }) => {
   await page.getByRole('button', { name: 'Zurück' }).click();
   await expect(page).toHaveURL(/\/workout$/);
   await expect(firstWeight(page)).toHaveAttribute('aria-valuenow', '80');
+
+  // On to a past workout and back: each «Zurück» retraces the way to the running workout
+  await openHistoryFromWorkout(page);
+  await workouts.first().click();
+  await expect(page).toHaveURL(/\/history\/(?!exercises).+/);
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page).toHaveURL(/\/history\/exercises\/.+/);
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page).toHaveURL(/\/workout$/);
+
+  // Wandered off to a tab screen: the running workout waits above the navigation
+  await openHistoryFromWorkout(page);
+  await workouts.first().click();
+  await page.getByRole('link', { name: 'Körpergewicht eintragen' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole('button', { name: /^Laufendes Training öffnen: E2E Oben/ }).click();
+  await expect(page).toHaveURL(/\/workout$/);
+  await expect(firstWeight(page)).toHaveAttribute('aria-valuenow', '80');
 });
+
+async function openHistoryFromWorkout(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Übungsmenü' }).click();
+  await page.getByRole('menuitem', { name: 'Verlauf ansehen' }).click();
+  await expect(page).toHaveURL(/\/history\/exercises\/.+\?plan=/);
+}
 
 /** Creates a plan with bench press and starts its workout. */
 async function createPlan(page: Page, name: string): Promise<void> {

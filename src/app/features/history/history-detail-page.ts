@@ -7,6 +7,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { NgIcon } from '@ng-icons/core';
@@ -187,6 +188,7 @@ export class HistoryDetailPage implements OnInit {
 
   private readonly history = inject(HistoryService);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly confirm = inject(ConfirmService);
   private readonly clock = inject(Clock);
   protected readonly catalog = inject(ExerciseCatalogService);
@@ -336,8 +338,16 @@ export class HistoryDetailPage implements OnInit {
     });
   }
 
-  /** Back to the history tab the workout was opened from. */
+  /**
+   * Back to the exercise or plan history the workout was opened from, which may lead on to a
+   * running workout (decision 0028); otherwise to the history tab, also after finishing a workout.
+   */
   protected back(): void {
+    const previous = this.router.lastSuccessfulNavigation()?.previousNavigation?.finalUrl;
+    if (previous && /^\/history\/(exercises|plans)\//.test(this.router.serializeUrl(previous))) {
+      this.location.back();
+      return;
+    }
     void this.router.navigate(['/history'], { queryParams: this.viewState.queryParams() });
   }
 

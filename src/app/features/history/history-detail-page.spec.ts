@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -165,6 +166,41 @@ describe('HistoryDetailPage', () => {
 
     el.querySelector<HTMLButtonElement>('app-key-figures + button')!.click();
     expect(navigate).toHaveBeenCalledWith(['/history/plans', 'p1']);
+  });
+
+  describe('back (decision 0028)', () => {
+    /** Pretends the workout was opened from `from`; the spied `navigate` never navigates. */
+    function openedFrom(from: string | null) {
+      const router = TestBed.inject(Router);
+      const navigation = { previousNavigation: from ? { finalUrl: router.parseUrl(from) } : null };
+      // The Router serves it as a getter that returns a signal.
+      Object.defineProperty(router, 'lastSuccessfulNavigation', { get: () => () => navigation });
+      return vi.spyOn(TestBed.inject(Location), 'back').mockImplementation(() => undefined);
+    }
+    const tapBack = (el: HTMLElement) =>
+      el.querySelector<HTMLButtonElement>('app-page-header button')!.click();
+
+    it('returns to the exercise or plan history it was opened from', async () => {
+      for (const from of ['/history/exercises/e1?plan=p1', '/history/plans/p1']) {
+        const { el, navigate } = await setup(true);
+        const back = openedFrom(from);
+        tapBack(el);
+        expect(back).toHaveBeenCalledOnce();
+        expect(navigate).not.toHaveBeenCalledWith(['/history'], expect.anything());
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('goes to the history tab otherwise, e.g. after finishing a workout', async () => {
+      for (const from of ['/workout/done/s1', '/history', null]) {
+        const { el, navigate } = await setup(true);
+        const back = openedFrom(from);
+        tapBack(el);
+        expect(back).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith(['/history'], { queryParams: { view: null } });
+        TestBed.resetTestingModule();
+      }
+    });
   });
 
   it('deletes after confirmation and returns to the history', async () => {
